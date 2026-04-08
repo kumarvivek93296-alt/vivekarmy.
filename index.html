@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SevaSathi Pro | Urban Company for Healthcare</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(145deg, #e0eafc 0%, #f4f9ff 100%); min-height: 100vh; }
+        /* Glassmorphism Navbar */
+        .navbar {
+            background: rgba(11, 43, 64, 0.95);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .logo { font-size: 1.8rem; font-weight: 800; background: linear-gradient(135deg, #fff, #6bc2ea); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo span { background: none; -webkit-text-fill-color: #6bc2ea; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+        .nav-links a, .logout-btn { color: white; text-decoration: none; font-weight: 500; cursor: pointer; transition: 0.2s; }
+        .nav-links a:hover, .logout-btn:hover { color: #6bc2ea; transform: translateY(-2px); }
+        button, .btn { background: linear-gradient(135deg, #2c7da0, #1f5e7a); border: none; padding: 10px 24px; border-radius: 40px; color: white; font-weight: 600; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        button:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 6px 16px rgba(0,0,0,0.15); }
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px 20px; }
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            padding: 25px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            transition: 0.2s;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 20px 30px rgba(0,0,0,0.12); }
+        .grid-3, .services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+        .service-card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+            transition: 0.2s;
+            border: 1px solid #eef2ff;
+            cursor: pointer;
+        }
+        .service-card:hover { transform: translateY(-8px); box-shadow: 0 20px 30px rgba(0,0,0,0.1); }
+        .service-card img { width: 70px; height: 70px; object-fit: cover; border-radius: 50%; margin-bottom: 15px; }
+        .price { font-size: 1.3rem; font-weight: 800; color: #1f5e7a; }
+        .hero {
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=1600');
+            background-size: cover;
+            background-position: center;
+            height: 55vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+        .hero-content h1 { font-size: 2.8rem; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .modal {
+            display: none;
+            position: fixed;
+            top:0; left:0;
+            width:100%; height:100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 40px;
+            padding: 30px;
+            animation: fadeInUp 0.3s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input, select, textarea { width: 100%; padding: 12px; margin: 10px 0; border-radius: 30px; border: 1px solid #ccc; transition: 0.2s; }
+        input:focus { border-color: #2c7da0; outline: none; box-shadow: 0 0 0 3px rgba(44,125,160,0.2); }
+        .track-map { height: 300px; border-radius: 24px; margin-top: 15px; z-index: 1; }
+        .badge { background: #2c7da0; padding: 4px 12px; border-radius: 40px; font-size: 0.8rem; }
+        footer { background: #0b2b40; color: white; text-align: center; padding: 25px; margin-top: 40px; font-size: 0.9rem; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        .chat-box { height: 250px; border: 1px solid rgba(0,0,0,0.1); border-radius: 24px; padding: 12px; overflow-y: auto; background: #f8fafc; margin-bottom: 10px; }
+        .star { color: #ffb703; cursor: pointer; font-size: 1.4rem; }
+        @media (max-width:700px){ .navbar { flex-direction: column; gap:12px; } .hero-content h1 { font-size: 1.8rem; } }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal" class="modal" style="display:flex;">
+    <div class="modal-content">
+        <h2><i class="fas fa-hand-holding-heart"></i> SevaSathi Pro</h2>
+        <p>India’s #1 Home Healthcare Platform</p>
+        <input type="email" id="loginEmail" placeholder="Email" value="client@sevasathi.com">
+        <input type="password" id="loginPassword" placeholder="Password" value="client123">
+        <select id="loginRole">
+            <option value="admin">Admin</option>
+            <option value="client">Client</option>
+            <option value="worker">Worker</option>
+        </select>
+        <button id="doLoginBtn" style="width:100%;">Login →</button>
+        <p style="font-size:12px; margin-top:15px; text-align:center;">
+            <strong>Demo Credentials</strong><br>
+            Admin: admin@sevasathi.com / admin123<br>
+            Client: client@sevasathi.com / client123<br>
+            Worker: worker@sevasathi.com / worker123
+        </p>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+    <div class="navbar">
+        <div class="logo">Seva<span>Sathi</span> <i class="fas fa-stethoscope"></i></div>
+        <div class="nav-links">
+            <span id="userRoleBadge" class="badge"></span>
+            <a id="navDashboard">Dashboard</a>
+            <a id="navServices">Services</a>
+            <a id="navTracking">Live Map</a>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+    </div>
+    <div class="hero">
+        <div class="hero-content">
+            <h1>Professional Care at Home</h1>
+            <p>Trusted by 5000+ families | 24/7 Emergency Support</p>
+        </div>
+    </div>
+    <div class="container" id="mainContent"></div>
+    <footer>© 2025 SevaSathi by Tricolor Trends 🚀 | Empowering Healthcare at Home</footer>
+</div>
+
+<script>
+    // ---------- DATABASE (localStorage) ----------
+    let users = [
+        { id:1, name:"Admin Singh", email:"admin@sevasathi.com", password:btoa("admin123"), role:"admin", avatar:"https://randomuser.me/api/portraits/men/1.jpg", status:"active" },
+        { id:2, name:"Rajesh Client", email:"client@sevasathi.com", password:btoa("client123"), role:"client", avatar:"https://randomuser.me/api/portraits/men/2.jpg", wallet:5000, status:"active" },
+        { id:3, name:"Nurse Priya", email:"worker@sevasathi.com", password:btoa("worker123"), role:"worker", avatar:"https://randomuser.me/api/portraits/women/3.jpg", salary:25000, bonusPoints:0, lat:28.6139, lng:77.2090, ratingSum:0, ratingCount:0, feedbacks:[], status:"active" }
+    ];
+    let bookings = [];
+    let chats = [];
+    let currentUser = null;
+    let mapInstance = null;
+
+    const services = [
+        { id:1, name:"General Nursing Care", price12:1200, price24:2200, img:"https://cdn-icons-png.flaticon.com/512/2922/2922567.png", desc:"24/7 skilled nursing" },
+        { id:2, name:"Elderly Companion", price12:1000, price24:1900, img:"https://cdn-icons-png.flaticon.com/512/3774/3774333.png", desc:"Compassionate care" },
+        { id:3, name:"Post-Surgery Care", price12:1500, price24:2800, img:"https://cdn-icons-png.flaticon.com/512/2966/2966326.png", desc:"Recovery support" },
+        { id:4, name:"Physiotherapy", price12:1300, price24:2400, img:"https://cdn-icons-png.flaticon.com/512/2997/2997204.png", desc:"Rehab exercises" }
+    ];
+
+    function saveData() {
+        localStorage.setItem("sevasathi_users", JSON.stringify(users));
+        localStorage.setItem("sevasathi_bookings", JSON.stringify(bookings));
+        localStorage.setItem("sevasathi_chats", JSON.stringify(chats));
+    }
+    function loadData() {
+        let u = localStorage.getItem("sevasathi_users"); if(u) users = JSON.parse(u);
+        let b = localStorage.getItem("sevasathi_bookings"); if(b) bookings = JSON.parse(b);
+        let c = localStorage.getItem("sevasathi_chats"); if(c) chats = JSON.parse(c);
+    }
+    loadData();
+
+    function renderDashboard() {
+        if(!currentUser) return;
+        if(currentUser.role === 'admin') renderAdmin();
+        else if(currentUser.role === 'client') renderClient();
+        else if(currentUser.role === 'worker') renderWorker();
+    }
+
+    // ---------- ADMIN DASHBOARD ----------
+    function renderAdmin() {
+        let workers = users.filter(u=>u.role==='worker');
+        let html = `<h2>Admin Dashboard <i class="fas fa-chalkboard-user"></i></h2>
+        <div class="grid-3">
+            <div class="card"><i class="fas fa-users fa-2x"></i><h3>${users.length}</h3><p>Users</p></div>
+            <div class="card"><i class="fas fa-calendar fa-2x"></i><h3>${bookings.length}</h3><p>Bookings</p></div>
+            <div class="card"><i class="fas fa-rupee-sign fa-2x"></i><h3>₹${bookings.reduce((s,b)=>s+b.price,0)}</h3><p>Revenue</p></div>
+        </div>
+        <div class="card"><h3>👥 All Users</h3><ul>${users.map(u=>`<li>${u.name} (${u.role})</li>`).join('')}</ul></div>
+        <div class="card"><h3>📅 Bookings & Worker Assignment</h3><div id="assignList"></div></div>
+        <div class="card"><h3>👩‍⚕️ Worker Performance</h3><div id="workerPerf"></div></div>`;
+        document.getElementById('mainContent').innerHTML = html;
+
+        let assignDiv = document.getElementById('assignList');
+        if(assignDiv) {
+            assignDiv.innerHTML = bookings.map(b => `
+                <div style="border-bottom:1px solid #eee; padding:8px 0;">
+                    ${b.service} - ${b.client} (₹${b.price})<br>
+                    Assigned Worker: ${b.workerAssigned || 'Not assigned'}
+                    <select id="assign_${b.id}" class="workerSelect"><option value="">--Assign--</option>${workers.map(w=>`<option value="${w.email}">${w.name}</option>`).join('')}</select>
+                    <button class="assignBtn" data-id="${b.id}">Assign</button>
+                </div>
+            `).join('');
+            document.querySelectorAll('.assignBtn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    let bookingId = parseInt(btn.dataset.id);
+                    let selectedWorker = document.getElementById(`assign_${bookingId}`).value;
+                    let booking = bookings.find(b => b.id === bookingId);
+                    if(booking && selectedWorker) {
+                        booking.workerAssigned = selectedWorker;
+                        saveData();
+                        alert(`Worker assigned to booking #${bookingId}`);
+                        renderAdmin();
+                    } else alert("Select a worker");
+                });
+            });
+        }
+        let perfDiv = document.getElementById('workerPerf');
+        if(perfDiv) {
+            perfDiv.innerHTML = workers.map(w => {
+                let avg = w.ratingCount ? (w.ratingSum/w.ratingCount).toFixed(1) : 0;
+                return `<div><img src="${w.avatar}" width="40" style="border-radius:50%"> ${w.name} | Salary: ₹${w.salary} | Rating: ${avg}⭐ <button class="bonusBtn" data-email="${w.email}">+Bonus ₹500</button></div>`;
+            }).join('');
+            document.querySelectorAll('.bonusBtn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    let w = users.find(u=>u.email===btn.dataset.email);
+                    if(w) { w.bonusPoints += 500; w.salary += 1000; saveData(); alert("Bonus added"); renderAdmin(); }
+                });
+            });
+        }
+    }
+
+    // ---------- CLIENT DASHBOARD (with worker selection) ----------
+    function renderClient() {
+        let myBookings = bookings.filter(b => b.client === currentUser.email);
+        let workers = users.filter(u=>u.role==='worker');
+        let html = `<div class="flex-between"><h2>Client Dashboard <i class="fas fa-user-circle"></i></h2><button id="sosBtn" style="background:#e63946;">🚨 SOS Emergency</button></div>`;
+        html += `<div class="card"><h3>🏥 Hire a Service</h3><div class="services-grid" id="servicesGrid"></div></div>`;
+        html += `<div class="card"><h3>📋 Your Active Bookings</h3><div id="myBookingsList"></div></div>`;
+        html += `<div class="card"><h3>⭐ Rate Your Nurse</h3><div id="rateWorker"></div></div>`;
+        html += `<div class="card"><h3>💬 Live Chat with Nurse</h3><div class="chat-box" id="chatBox"></div><input id="chatMsg" placeholder="Type message..."><button id="sendChatBtn">Send</button></div>`;
+        document.getElementById('mainContent').innerHTML = html;
+
+        // Services grid with worker dropdown
+        let grid = document.getElementById('servicesGrid');
+        if(grid) {
+            grid.innerHTML = services.map(s => `
+                <div class="service-card">
+                    <img src="${s.img}"><h3>${s.name}</h3><p>${s.desc}</p>
+                    <div class="price">12h: ₹${s.price12} | 24h: ₹${s.price24}</div>
+                    <select id="dur_${s.id}"><option value="12hr">12 Hours</option><option value="24hr">24 Hours</option></select>
+                    <select id="worker_${s.id}"><option value="">-- Select Nurse --</option>${workers.map(w=>`<option value="${w.email}">${w.name}</option>`).join('')}</select>
+                    <button class="hireBtn" data-id="${s.id}" data-name="${s.name}" data-p12="${s.price12}" data-p24="${s.price24}">Hire Now</button>
+                </div>
+            `).join('');
+        }
+        document.querySelectorAll('.hireBtn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                let sid = btn.dataset.id;
+                let name = btn.dataset.name;
+                let duration = document.getElementById(`dur_${sid}`).value;
+                let price = duration === '12hr' ? parseInt(btn.dataset.p12) : parseInt(btn.dataset.p24);
+                let workerEmail = document.getElementById(`worker_${sid}`).value;
+                if(!workerEmail) { alert("Please select a nurse"); return; }
+                if(confirm(`Pay ₹${price} to hire ${name}?`)) {
+                    bookings.push({ id: Date.now(), service: name, client: currentUser.email, price, status: "confirmed", duration, workerAssigned: workerEmail });
+                    saveData();
+                    alert(`Service booked! Nurse assigned: ${workerEmail}`);
+                    renderClient();
+                }
+            });
+        });
+
+        // My bookings
+        let myBookDiv = document.getElementById('myBookingsList');
+        if(myBookDiv) {
+            myBookDiv.innerHTML = myBookings.map(b => `<p>${b.service} - ${b.duration} - ₹${b.price} - Assigned: ${b.workerAssigned || 'pending'}</p>`).join('') || "No bookings";
+        }
+
+        // Rate worker (only if booking exists and worker assigned)
+        let rateDiv = document.getElementById('rateWorker');
+        if(rateDiv && myBookings.length > 0) {
+            let workerEmail = myBookings[0].workerAssigned;
+            let worker = users.find(u=>u.email === workerEmail);
+            if(worker) {
+                rateDiv.innerHTML = `<div>Rate ${worker.name}: 
+                    <span class="star" data-rating="1">★</span><span class="star" data-rating="2">★</span><span class="star" data-rating="3">★</span><span class="star" data-rating="4">★</span><span class="star" data-rating="5">★</span>
+                    <textarea id="feedbackText" placeholder="Your feedback..."></textarea>
+                    <button id="submitRating">Submit Rating</button>
+                </div>`;
+                document.querySelectorAll('.star').forEach(star => {
+                    star.addEventListener('click', () => {
+                        let rating = parseInt(star.dataset.rating);
+                        document.querySelectorAll('.star').forEach(s => s.style.color = "#ccc");
+                        for(let i=0; i<rating; i++) document.querySelectorAll('.star')[i].style.color = "#ffb703";
+                        window.tempRating = rating;
+                    });
+                });
+                document.getElementById('submitRating')?.addEventListener('click', () => {
+                    let rating = window.tempRating;
+                    let feedback = document.getElementById('feedbackText').value;
+                    if(rating) {
+                        worker.ratingSum += rating;
+                        worker.ratingCount += 1;
+                        worker.feedbacks = worker.feedbacks || [];
+                        worker.feedbacks.push({ from: currentUser.email, stars: rating, comment: feedback });
+                        saveData();
+                        alert("Thank you for rating!");
+                        renderClient();
+                    } else alert("Select rating");
+                });
+            }
+        }
+
+        // Chat system (client ↔ assigned worker)
+        let chatBox = document.getElementById('chatBox');
+        let workerAssigned = myBookings.length ? myBookings[0].workerAssigned : null;
+        if(chatBox && workerAssigned) {
+            let relevantChats = chats.filter(c => (c.from === currentUser.email && c.to === workerAssigned) || (c.from === workerAssigned && c.to === currentUser.email));
+            chatBox.innerHTML = relevantChats.map(c => `<p><strong>${c.from === currentUser.email ? "You" : "Nurse"}:</strong> ${c.msg} <small>${c.time}</small></p>`).join('');
+            document.getElementById('sendChatBtn')?.addEventListener('click', () => {
+                let msg = document.getElementById('chatMsg').value;
+                if(msg) {
+                    chats.push({ from: currentUser.email, to: workerAssigned, msg, time: new Date().toLocaleTimeString() });
+                    saveData();
+                    renderClient();
+                }
+            });
+        } else if(chatBox) { chatBox.innerHTML = "<p>No nurse assigned yet. Book a service first.</p>"; }
+
+        document.getElementById('sosBtn')?.addEventListener('click', () => alert("SOS alert sent to admin and family!"));
+    }
+
+    // ---------- WORKER DASHBOARD ----------
+    function renderWorker() {
+        let assignedBookings = bookings.filter(b => b.workerAssigned === currentUser.email);
+        let avgRating = currentUser.ratingCount ? (currentUser.ratingSum/currentUser.ratingCount).toFixed(1) : 0;
+        let html = `<h2>Worker Dashboard <img src="${currentUser.avatar}" width="50" style="border-radius:50%"></h2>
+        <div class="grid-3">
+            <div class="card"><i class="fas fa-money-bill-wave fa-2x"></i><h3>₹${currentUser.salary}</h3><p>Monthly Salary</p></div>
+            <div class="card"><i class="fas fa-star fa-2x"></i><h3>${avgRating}⭐</h3><p>Rating (${currentUser.ratingCount} reviews)</p></div>
+            <div class="card"><i class="fas fa-map-marker-alt fa-2x"></i><h3>Live</h3><p><button id="shareLocBtn">Share Location</button></p></div>
+        </div>
+        <div class="card"><h3>📋 Assigned Tasks</h3><ul>${assignedBookings.map(b=>`<li>${b.service} for ${b.client} (${b.duration}) - Status: ${b.status}</li>`).join('') || 'No tasks assigned'}</ul></div>
+        <div class="card"><h3>⭐ Feedback Received</h3><div id="feedbackList"></div></div>
+        <div class="card"><h3>💬 Chat with Client</h3><div class="chat-box" id="workerChatBox"></div><input id="workerChatMsg" placeholder="Type..."><button id="sendWorkerChat">Send</button></div>
+        <div class="card"><h3>📍 Current Location</h3><div id="workerMap" class="track-map"></div><p id="locStatus">Lat: ${currentUser.lat}, Lng: ${currentUser.lng}</p></div>`;
+        document.getElementById('mainContent').innerHTML = html;
+
+        let fbDiv = document.getElementById('feedbackList');
+        if(fbDiv) fbDiv.innerHTML = (currentUser.feedbacks||[]).map(f=>`<p><strong>${f.from}</strong>: ${f.stars}⭐ - "${f.comment}"</p>`).join('') || "No feedback yet";
+
+        // Chat with client (if any booking)
+        let clientEmail = assignedBookings.length ? assignedBookings[0].client : null;
+        let chatBox = document.getElementById('workerChatBox');
+        if(chatBox && clientEmail) {
+            let relevantChats = chats.filter(c => (c.from === currentUser.email && c.to === clientEmail) || (c.from === clientEmail && c.to === currentUser.email));
+            chatBox.innerHTML = relevantChats.map(c => `<p><strong>${c.from === currentUser.email ? "You" : "Client"}:</strong> ${c.msg} <small>${c.time}</small></p>`).join('');
+            document.getElementById('sendWorkerChat')?.addEventListener('click', () => {
+                let msg = document.getElementById('workerChatMsg').value;
+                if(msg) {
+                    chats.push({ from: currentUser.email, to: clientEmail, msg, time: new Date().toLocaleTimeString() });
+                    saveData();
+                    renderWorker();
+                }
+            });
+        } else if(chatBox) chatBox.innerHTML = "<p>No client assigned yet.</p>";
+
+        // Location sharing
+        document.getElementById('shareLocBtn')?.addEventListener('click', () => {
+            if(navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    currentUser.lat = pos.coords.latitude;
+                    currentUser.lng = pos.coords.longitude;
+                    document.getElementById('locStatus').innerText = `Updated: ${currentUser.lat}, ${currentUser.lng}`;
+                    saveData();
+                    alert("Location shared with admin and client");
+                    renderWorker(); // refresh map
+                });
+            } else alert("Geolocation not supported");
+        });
+
+        // Leaflet map
+        setTimeout(() => {
+            if(mapInstance) mapInstance.remove();
+            mapInstance = L.map('workerMap').setView([currentUser.lat, currentUser.lng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapInstance);
+            L.marker([currentUser.lat, currentUser.lng]).addTo(mapInstance).bindPopup("You are here");
+        }, 100);
+    }
+
+    // ---------- LOGIN ----------
+    document.getElementById('doLoginBtn').addEventListener('click', () => {
+        let email = document.getElementById('loginEmail').value.trim();
+        let pass = document.getElementById('loginPassword').value.trim();
+        let role = document.getElementById('loginRole').value;
+        let user = users.find(u => u.email === email && atob(u.password) === pass && u.role === role && u.status === 'active');
+        if(user) {
+            currentUser = user;
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            document.getElementById('userRoleBadge').innerText = `Logged in as ${user.role.toUpperCase()}`;
+            renderDashboard();
+        } else alert("Invalid credentials. Use demo logins shown below.");
+    });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        currentUser = null;
+        document.getElementById('app').style.display = 'none';
+        document.getElementById('loginModal').style.display = 'flex';
+    });
+    document.getElementById('navDashboard').addEventListener('click', renderDashboard);
+    document.getElementById('navServices').addEventListener('click', () => {
+        let html = `<h2>Our Services</h2><div class="services-grid">${services.map(s=>`<div class="service-card"><img src="${s.img}"><h3>${s.name}</h3><p>${s.desc}</p><div class="price">12h: ₹${s.price12} | 24h: ₹${s.price24}</div><button onclick="alert('Login as client to book')">Book</button></div>`).join('')}</div>`;
+        document.getElementById('mainContent').innerHTML = html;
+    });
+    document.getElementById('navTracking').addEventListener('click', () => {
+        let workers = users.filter(u=>u.role==='worker');
+        let html = `<div class="card"><h3>Live Worker Locations</h3><div id="liveMap" class="track-map"></div><ul>${workers.map(w=>`<li>${w.name}: ${w.lat}, ${w.lng}</li>`).join('')}</ul></div>`;
+        document.getElementById('mainContent').innerHTML = html;
+        setTimeout(() => {
+            if(mapInstance) mapInstance.remove();
+            mapInstance = L.map('liveMap').setView([28.6139,77.2090],12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapInstance);
+            workers.forEach(w=>{ if(w.lat) L.marker([w.lat,w.lng]).addTo(mapInstance).bindPopup(w.name); });
+        }, 100);
+    });
+</script>
+</body>
+</html>
